@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Batería de evaluación · Piloto</title>
+  <meta name="description" content="Cuestionarios de personalidad, bienestar y sentido de vida. Piloto voluntario.">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="salto" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <p class="marca">
+      <span class="marca__punto" aria-hidden="true"></span>
+      <span>Batería de evaluación</span>
+      <span class="marca__piloto">· piloto</span>
+    </p>
+    <button class="enlace-pie" type="button" data-abrir-acerca>Acerca de</button>
+  </header>
+
+  <main id="contenido" class="lienzo" tabindex="-1"></main>
+
+  <footer class="pie">
+    <p>Versión 0.4 · Uso interno no comercial</p>
+    <p><button class="enlace-pie" type="button" data-abrir-acerca>Acerca de los instrumentos y privacidad</button></p>
+  </footer>
+
+  <dialog id="dialogo-acerca" class="dialogo" aria-labelledby="titulo-acerca">
+    <div class="dialogo__interior">
+      <div class="dialogo__cabecera">
+        <h2 id="titulo-acerca">Acerca de esta batería</h2>
+        <button class="boton-cerrar" type="button" data-cerrar-acerca aria-label="Cerrar">Cerrar</button>
+      </div>
+
+      <div class="dialogo__contenido">
+        <p>Esta es una versión piloto de tres cuestionarios: <strong>IPIP‑NEO‑120</strong>, <strong>WHO‑5</strong> y <strong>MLQ</strong>. Los resultados son autoinformes descriptivos, no un diagnóstico ni una consulta psicológica.</p>
+
+        <h3>Qué mide cada uno</h3>
+        <p><strong>Personalidad · IPIP‑NEO‑120.</strong> 120 afirmaciones que producen medias de 1 a 5 en 30 facetas y 5 dominios. <strong>Bienestar · WHO‑5.</strong> 5 preguntas sobre las últimas dos semanas; el índice va de 0 a 100. <strong>Sentido de vida · MLQ.</strong> 10 preguntas; dos subescalas separadas, Presencia y Búsqueda, de 5 a 35.</p>
+
+        <h3>Instrumentos, fuentes y licencias</h3>
+        <p><strong>IPIP‑NEO‑120.</strong> Johnson, J. A. (2014), <em>Measuring thirty facets of the Five Factor Model with a 120‑item public domain inventory: Development of the IPIP‑NEO‑120</em>, Journal of Research in Personality, 51, 78–89. <a href="https://doi.org/10.1016/j.jrp.2014.05.003" target="_blank" rel="noopener noreferrer">doi:10.1016/j.jrp.2014.05.003</a>. Ítems originales del International Personality Item Pool, de dominio público. Traducción al español (México): David R. Frez Puente y Leticia Ortega Luque, publicada en <a href="https://ipip.ori.org/MexicanIPIP-NEO-120.htm" target="_blank" rel="noopener noreferrer">ipip.ori.org</a>. El IPIP aclara que la exactitud de las traducciones no fue verificada por el proyecto. Uso interno no comercial; no se vende ni se presenta como adaptación propia.</p>
+        <p><strong>WHO‑5.</strong> © Psychiatric Research Unit, WHO Collaborating Center for Mental Health, Frederiksborg General Hospital. Versión española de 1998. Publicación de la OMS (2024), usada bajo licencia CC BY‑NC‑SA 3.0: <a href="https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01" target="_blank" rel="noopener noreferrer">OMS, The World Health Organization‑Five Well‑Being Index (WHO‑5)</a>. Texto sin modificar; uso no comercial.</p>
+        <p><strong>MLQ.</strong> © Michael F. Steger. <em>Meaning in Life Questionnaire</em> (Steger, Frazier, Oishi y Kaler, 2006). Versión en español de Steger y Zaccagnini; validación en adultos: Marco et al. (2022). Uso terapéutico interno permitido por el autor si no se cobra por el cuestionario: <a href="https://michaelfsteger.com/mlq" target="_blank" rel="noopener noreferrer">michaelfsteger.com/mlq</a>. Ítems sin modificar; no se vende este material.</p>
+
+        <h3>Cómo leer los resultados</h3>
+        <ul>
+          <li>Son autoinformes: describen tendencias, no diagnósticos ni etiquetas.</li>
+          <li>No hay baremos bolivianos para estos instrumentos en adultos de 25 a 60 años. Las medias de 1 a 5 no se convierten a percentiles ni a categorías.</li>
+          <li>La traducción mexicana del IPIP‑NEO‑120 no está validada en Bolivia; las facetas de Apertura se leen con especial cautela.</li>
+          <li>No se comparan puntajes entre instrumentos: miden cosas distintas y usan escalas distintas.</li>
+          <li>La lectura clínica, si corresponde, la hace el equipo responsable. Si algo de esto te preocupa, hablá con quien te compartió el enlace.</li>
+        </ul>
+
+        <h3>Privacidad</h3>
+        <p>La aplicación funciona en tu navegador. No tiene backend ni analítica, no usa cookies de terceros y no carga recursos externos. Tus respuestas se guardan en el almacenamiento local de este dispositivo y no se envían a ningún servidor. Al terminar podés descargar un archivo y compartirlo por el medio que elijas; ese archivo queda en tu dispositivo hasta que lo envíes.</p>
+        <p>Esta página se sirve como archivos estáticos desde GitHub Pages. El proveedor de hosting puede registrar la solicitud HTTP como cualquier servidor web; la aplicación no le envía tus respuestas.</p>
+
+        <p class="dialogo__version">Versión del sitio 0.4 · 23 de diciembre de 2026</p>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="sin-js">
+      <h1>Necesitás JavaScript</h1>
+      <p>Esta página funciona íntegramente en tu navegador y necesita JavaScript para mostrarte los cuestionarios y calcular los puntajes. No se envía nada a ningún servidor.</p>
+    </div>
+  </noscript>
+</body>
+</html>

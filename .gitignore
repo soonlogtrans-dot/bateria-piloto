@@ -1,0 +1,5 @@
+.e2e-tools/
+node_modules/
+*.log
+Thumbs.db
+desktop.ini

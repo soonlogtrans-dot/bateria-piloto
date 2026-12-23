@@ -1,0 +1,11 @@
+{
+  "name": "bateria-piloto-web",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Versión web piloto de los cuestionarios IPIP-NEO-120, WHO-5 y MLQ.",
+  "scripts": {
+    "test": "node --test",
+    "start": "python -m http.server 8080"
+  }
+}
