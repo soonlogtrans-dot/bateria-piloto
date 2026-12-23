@@ -23,7 +23,7 @@ La página se usa a sí misma como aplicación: portada → encuadre → tres cu
 1. La persona abre el enlace.
 2. Lee el encuadre y marca que participa voluntariamente.
 3. Responde los tres cuestionarios. Puede dejar ítems en blanco.
-4. Al final ve sus medias y toca **«Enviar resultados al equipo»**. La página hace un POST a FormSubmit (formsubmit.co) que reenvía el JSON a **archimistagoogo@gmail.com**.
+4. Al final ve sus medias y toca **«Enviar resultados al equipo»**. La página hace un POST a Formspree (formspree.io) que guarda el envío y reenvía el JSON a **archimistagoogo@gmail.com**.
 5. Si no quiere enviar en ese momento, puede **descargar** `resultados-CODIGO.json`, copiar el resumen o imprimirlo.
 
 El código `B-XXXXXX` y el `localStorage` son de cada navegador. El envío sólo ocurre cuando la persona toca el botón: no se envía nada al terminar automáticamente. Después se muestra «Resultados enviados»; si falla la red, se puede reintentar. El correo que llega al equipo incluye un campo `resultado_json` con exactamente el mismo JSON que el archivo descargable (respuestas crudas, puntajes, faltantes, fechas, código, versión y notas).
@@ -32,12 +32,12 @@ El código `B-XXXXXX` y el `localStorage` son de cada navegador. El envío sólo
 
 - La página es estática y no tiene backend propio, base de datos, analítica, cookies de terceros ni recursos externos al cargarse.
 - Las respuestas se guardan en `localStorage` del dispositivo mientras se responde.
-- Al tocar «Enviar resultados al equipo», el paquete se manda por HTTPS a **FormSubmit** (`formsubmit.co`, Devro LABS), que lo reenvía por correo al equipo. Según la documentación de FormSubmit, conserva los envíos hasta 30 días. El correo del equipo y el servicio son, por tanto, parte del flujo cuando se usa el envío.
-- La CSP permite conexiones únicamente a `https://formsubmit.co` (`connect-src https://formsubmit.co`); no hay scripts externos. La página declara `no-referrer`, pero el `fetch` de envío fija un referrer de origen de GitHub Pages porque FormSubmit lo exige para aceptar el POST (probado desde el dominio publicado).
+- Al tocar «Enviar resultados al equipo», el paquete se manda por HTTPS a **Formspree** (`formspree.io`, Formspree, Inc.), que guarda una copia en el panel de cuentas del equipo y lo reenvía por correo. Formspree conserva los envíos mientras la cuenta esté activa o según lo descrito en su política de privacidad. El correo del equipo y el servicio son, por tanto, parte del flujo cuando se usa el envío.
+- La CSP permite conexiones únicamente a `https://formspree.io` (`connect-src https://formspree.io`); no hay scripts externos. La página declara `no-referrer`, pero el `fetch` de envío fija un referrer de origen de GitHub Pages.
 - El envío no es automático al terminar: exige el clic en el botón. La persona también puede descargar el JSON y no enviarlo.
 - El hosting es GitHub Pages; como cualquier servidor web, puede registrar la solicitud HTTP. El equipo debe tratar los correos recibidos como datos sensibles y borrarlos cuando ya no los necesite.
 
-El endpoint, el correo destino y la URL de la página están en `js/envio.js`. Si se publica en otro dominio o cambia el correo, hay que actualizar esas constantes y volver a probar la activación de FormSubmit.
+El endpoint, el correo mostrado y la URL de la página están en `js/envio.js`. La cuenta de Formspree se gestiona fuera del repo. Si se publica en otro dominio o cambia el correo o el formulario, hay que actualizar esas constantes y la configuración de Formspree, y volver a probar el envío.
 
 ## Archivos
 
@@ -46,7 +46,7 @@ index.html                 aplicación (una sola página)
 css/estilo.css             estilos, responsive y estilos de impresión
 js/datos.js                ítems, escalas, facetas y dominios (generado)
 js/puntuacion.js           puntuación pura, sin DOM
-js/envio.js                armado del paquete y envío a FormSubmit
+js/envio.js                armado del paquete y envío a Formspree
 js/app.js                  estado local, pantallas y eventos
 fuentes/                   Instrument Sans + OFL.txt
 pruebas/puntuacion.test.mjs
@@ -67,7 +67,7 @@ python -m http.server 8080
 
 No hay paso de compilación ni dependencias de producción.
 
-**Nota sobre el envío:** FormSubmit exige activar el correo destino la primera vez (manda un correo de confirmación) y puede tardar alrededor de un minuto en responder; la interfaz lo indica mientras espera y permite reintentar. Si se cambia de correo destino hay que volver a activar. Para procesar un resultado recibido, guardar el contenido de `resultado_json` como archivo `.json` y recalcular los puntajes con `js/puntuacion.js` o con la lógica documentada abajo.
+**Nota sobre el envío:** el formulario de Formspree ya está creado y el correo del equipo está verificado. La interfaz avisa mientras espera y permite reintentar si falla. Si se cambia el correo o se crea otro formulario, hay que actualizar el endpoint en `js/envio.js`. Para procesar un resultado recibido, guardar el contenido de `resultado_json` como archivo `.json` y recalcular los puntajes con `js/puntuacion.js` o con la lógica documentada abajo.
 
 ## Puntuación
 

@@ -1,22 +1,19 @@
-// Envío de resultados por correo usando FormSubmit (formsubmit.co).
-// El servicio recibe el JSON y lo reenvía al buzón del equipo.
+// Envío de resultados por correo usando Formspree.
+// El servicio recibe el JSON, lo guarda en el panel del equipo y lo reenvía al correo.
 
 export const CORREO_EQUIPO = "archimistagoogo@gmail.com";
 export const URL_PAGINA = "https://soonlogtrans-dot.github.io/bateria-piloto/";
-export const ENDPOINT_FORMSUBMIT = "https://formsubmit.co/ajax/" + CORREO_EQUIPO;
-export const ESPERA_MAXIMA_MS = 150000;
+export const ENDPOINT_FORMSPREE = "https://formspree.io/f/mjyrpapv";
+export const ESPERA_MAXIMA_MS = 45000;
 
-/** Arma los campos que entiende FormSubmit. El resultado viaja como string JSON. */
-export function crearCargaFormSubmit(paquete) {
+/** Arma los campos que entiende Formspree. El resultado viaja como string JSON. */
+export function crearCargaFormspree(paquete) {
   if (!paquete || typeof paquete !== "object") {
     throw new TypeError("Falta el paquete de resultados.");
   }
   return {
     _subject: `Batería piloto · resultados ${paquete.codigo}`,
-    _template: "table",
-    _captcha: "false",
-    _honey: "",
-    _url: URL_PAGINA,
+    _gotcha: "",
     codigo: paquete.codigo,
     fecha_finalizacion: paquete.fechaFinalizacion ?? "",
     completa: paquete.completa ? "sí" : "no",
@@ -29,19 +26,19 @@ export function crearCargaFormSubmit(paquete) {
 }
 
 /**
- * FormSubmit devuelve success como string ("true"/"false") en su endpoint AJAX.
- * También aceptamos booleanos por si cambia el formato.
+ * Formspree responde { "ok": true, "next": "/thanks" } cuando acepta el envío.
+ * Aceptamos también success por compatibilidad.
  */
 export function esEnvioExitoso(datos) {
   if (!datos || typeof datos !== "object") return false;
-  return datos.success === true || datos.success === "true" || datos.ok === true;
+  return datos.ok === true || datos.success === true || datos.success === "true";
 }
 
 /**
- * Envía el paquete al endpoint AJAX de FormSubmit.
+ * Envía el paquete al endpoint AJAX de Formspree.
  * Lanza un Error con mensaje mostrable al usuario si no hay confirmación.
  */
-export async function enviarPaqueteFormSubmit(
+export async function enviarPaqueteFormspree(
   paquete,
   { fetchImpl = globalThis.fetch, timeoutMs = ESPERA_MAXIMA_MS } = {},
 ) {
@@ -51,12 +48,12 @@ export async function enviarPaqueteFormSubmit(
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), timeoutMs);
   try {
-    const respuesta = await fetchImpl(ENDPOINT_FORMSUBMIT, {
+    const respuesta = await fetchImpl(ENDPOINT_FORMSPREE, {
       method: "POST",
       mode: "cors",
       credentials: "omit",
-      // La página declara no-referrer; FormSubmit necesita un Referer de origen
-      // para aceptar el envío. Sólo se revela el origen de GitHub Pages.
+      // La página declara no-referrer; enviamos sólo el origen de GitHub Pages
+      // como Referer, igual que una navegación normal entre sitios.
       referrer: URL_PAGINA,
       referrerPolicy: "strict-origin-when-cross-origin",
       keepalive: true,
@@ -65,7 +62,7 @@ export async function enviarPaqueteFormSubmit(
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(crearCargaFormSubmit(paquete)),
+      body: JSON.stringify(crearCargaFormspree(paquete)),
     });
 
     let datos = null;

@@ -8,7 +8,7 @@ import {
   respuestasVacias,
   totalPreguntas,
 } from "./puntuacion.js";
-import { CORREO_EQUIPO, enviarPaqueteFormSubmit } from "./envio.js";
+import { CORREO_EQUIPO, enviarPaqueteFormspree } from "./envio.js";
 
 const CLAVE = "bateria-piloto-v1";
 const VERSION_ESTADO = 1;
@@ -272,7 +272,7 @@ function renderInicio() {
 
       <section class="aviso-privacidad" aria-label="Privacidad">
         <h2 class="aviso-privacidad__titulo">Vos decidís cuándo enviarlas.</h2>
-        <p class="aviso-privacidad__texto">Mientras respondés, se guardan sólo en este navegador. Al terminar podés enviarlas al equipo con un clic: el envío pasa por FormSubmit y llega a ${esc(CORREO_EQUIPO)}. También podés descargarlas.</p>
+        <p class="aviso-privacidad__texto">Mientras respondés, se guardan sólo en este navegador. Al terminar podés enviarlas al equipo con un clic: el envío pasa por Formspree y llega a ${esc(CORREO_EQUIPO)}. También podés descargarlas.</p>
       </section>
       <p class="letra-chica">No es un diagnóstico ni una consulta psicológica. Si necesitás ayuda urgente, acudí a un servicio de emergencia o a un profesional de salud.</p>
     </div>`;
@@ -289,7 +289,7 @@ function renderConsentimiento() {
         <li><p><strong>Es voluntario.</strong> Podés cerrar la página cuando quieras o dejar preguntas en blanco.</p></li>
         <li><p><strong>No es un diagnóstico.</strong> Los puntajes son descriptivos y no reemplazan una consulta con un profesional de salud.</p></li>
         <li><p><strong>Podés pausar y continuar.</strong> Tus respuestas se guardan automáticamente en este dispositivo.</p></li>
-        <li><p><strong>Los resultados son para el equipo.</strong> Al terminar podés enviarlos con un botón: el envío usa FormSubmit, un servicio externo que reenvía el archivo al correo del equipo y lo conserva hasta 30 días. También podés descargarlo. Si no tocás el botón, nada sale de este dispositivo.</p></li>
+        <li><p><strong>Los resultados son para el equipo.</strong> Al terminar podés enviarlos con un botón: el envío usa Formspree, un servicio externo que guarda una copia en el panel del equipo y la reenvía al correo. También podés descargarlo. Si no tocás el botón, nada sale de este dispositivo.</p></li>
         <li><p><strong>Podés pedir que se borren.</strong> El botón «Borrar mis respuestas» elimina lo guardado en este navegador.</p></li>
         <li><p><strong>No es atención de urgencia.</strong> Si estás en crisis, acudí a un servicio de emergencia o a un profesional de salud.</p></li>
       </ul>
@@ -484,7 +484,7 @@ function renderResultados() {
         <div class="envio__texto">
           <p class="antetitulo">Envío al equipo</p>
           <h2 id="titulo-envio" tabindex="-1">Enviá tus resultados.</h2>
-          <p>Cuando estés conforme con tus respuestas, enviálas a <strong>${esc(CORREO_EQUIPO)}</strong>. El envío usa FormSubmit y sólo sale de tu dispositivo si tocás el botón. También podés descargar una copia.</p>
+          <p>Cuando estés conforme con tus respuestas, enviálas a <strong>${esc(CORREO_EQUIPO)}</strong>. El envío usa Formspree y sólo sale de tu dispositivo si tocás el botón. También podés descargar una copia.</p>
           ${errorEnvio ? `<p class="envio__error" role="alert">${esc(errorEnvio)}</p>` : '<p class="envio__estado" id="estado-envio" role="status"></p>'}
         </div>
         <div class="envio__accion">
@@ -810,7 +810,7 @@ async function enviarResultados() {
   bloque?.setAttribute("aria-busy", "true");
 
   try {
-    const envio = await enviarPaqueteFormSubmit(construirPaquete());
+    const envio = await enviarPaqueteFormspree(construirPaquete());
     envioEnCurso = false;
     if (estado.codigo !== codigoEnviado) return;
     estado.envio = { estado: "enviado", fecha: envio.fecha };

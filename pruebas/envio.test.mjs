@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   CORREO_EQUIPO,
-  ENDPOINT_FORMSUBMIT,
+  ENDPOINT_FORMSPREE,
   URL_PAGINA,
-  crearCargaFormSubmit,
-  enviarPaqueteFormSubmit,
+  crearCargaFormspree,
+  enviarPaqueteFormspree,
   esEnvioExitoso,
 } from "../js/envio.js";
 
@@ -29,16 +29,13 @@ const paquete = {
 test("el destino y la URL pública son los configurados", () => {
   assert.equal(CORREO_EQUIPO, "archimistagoogo@gmail.com");
   assert.equal(URL_PAGINA, "https://soonlogtrans-dot.github.io/bateria-piloto/");
-  assert.equal(ENDPOINT_FORMSUBMIT, "https://formsubmit.co/ajax/archimistagoogo@gmail.com");
+  assert.equal(ENDPOINT_FORMSPREE, "https://formspree.io/f/mjyrpapv");
 });
 
-test("la carga para FormSubmit incluye el paquete completo y los campos de control", () => {
-  const carga = crearCargaFormSubmit(paquete);
+test("la carga para Formspree incluye el paquete completo y el asunto", () => {
+  const carga = crearCargaFormspree(paquete);
   assert.equal(carga._subject, "Batería piloto · resultados B-ABC234");
-  assert.equal(carga._template, "table");
-  assert.equal(carga._captcha, "false");
-  assert.equal(carga._honey, "");
-  assert.equal(carga._url, URL_PAGINA);
+  assert.equal(carga._gotcha, "");
   assert.equal(carga.codigo, "B-ABC234");
   assert.equal(carga.completa, "no");
   assert.equal(carga.respondidas, "133");
@@ -49,36 +46,37 @@ test("la carga para FormSubmit incluye el paquete completo y los campos de contr
   assert.deepEqual(JSON.parse(carga.resultado_json), paquete);
 });
 
-test("crearCargaFormSubmit rechaza un paquete inválido", () => {
-  assert.throws(() => crearCargaFormSubmit(null), TypeError);
-  assert.throws(() => crearCargaFormSubmit("texto"), TypeError);
+test("crearCargaFormspree rechaza un paquete inválido", () => {
+  assert.throws(() => crearCargaFormspree(null), TypeError);
+  assert.throws(() => crearCargaFormspree("texto"), TypeError);
 });
 
-test("reconoce las respuestas exitosas de FormSubmit en sus dos formatos", () => {
+test("reconoce las respuestas exitosas de Formspree", () => {
+  assert.equal(esEnvioExitoso({ ok: true, next: "/thanks" }), true);
   assert.equal(esEnvioExitoso({ success: "true", message: "ok" }), true);
   assert.equal(esEnvioExitoso({ success: true }), true);
-  assert.equal(esEnvioExitoso({ ok: true }), true);
+  assert.equal(esEnvioExitoso({ ok: false }), false);
   assert.equal(esEnvioExitoso({ success: "false", message: "error" }), false);
   assert.equal(esEnvioExitoso({ success: false }), false);
   assert.equal(esEnvioExitoso(null), false);
   assert.equal(esEnvioExitoso({ success: "1" }), false);
 });
 
-test("enviarPaqueteFormSubmit hace el POST correcto y confirma el envío", async () => {
+test("enviarPaqueteFormspree hace el POST correcto y confirma el envío", async () => {
   let llamada = null;
   const fetchFalso = async (url, opciones) => {
     llamada = { url, opciones };
     return {
       ok: true,
       status: 200,
-      json: async () => ({ success: "true", message: "The form was submitted successfully." }),
+      json: async () => ({ ok: true, next: "/thanks" }),
     };
   };
-  const resultado = await enviarPaqueteFormSubmit(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 });
+  const resultado = await enviarPaqueteFormspree(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 });
   assert.equal(resultado.estado, "enviado");
   assert.ok(!Number.isNaN(Date.parse(resultado.fecha)));
 
-  assert.equal(llamada.url, ENDPOINT_FORMSUBMIT);
+  assert.equal(llamada.url, ENDPOINT_FORMSPREE);
   assert.equal(llamada.opciones.method, "POST");
   assert.equal(llamada.opciones.mode, "cors");
   assert.equal(llamada.opciones.credentials, "omit");
@@ -87,25 +85,25 @@ test("enviarPaqueteFormSubmit hace el POST correcto y confirma el envío", async
   assert.equal(llamada.opciones.keepalive, true);
   assert.equal(llamada.opciones.headers["Content-Type"], "application/json");
   assert.equal(llamada.opciones.headers.Accept, "application/json");
-  assert.deepEqual(JSON.parse(llamada.opciones.body), crearCargaFormSubmit(paquete));
+  assert.deepEqual(JSON.parse(llamada.opciones.body), crearCargaFormspree(paquete));
 });
 
-test("un success false de FormSubmit cuenta como fallo", async () => {
+test("una respuesta sin ok de Formspree cuenta como fallo", async () => {
   const fetchFalso = async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ success: "false", message: "Make sure you open this page through a web server." }),
+    json: async () => ({ ok: false, errors: ["invalid"] }),
   });
   await assert.rejects(
-    enviarPaqueteFormSubmit(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
+    enviarPaqueteFormspree(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
     /no confirmó el envío/,
   );
 });
 
-test("un error HTTP de FormSubmit se informa como fallo", async () => {
+test("un error HTTP de Formspree se informa como fallo", async () => {
   const fetchFalso = async () => ({ ok: false, status: 503, json: async () => ({}) });
   await assert.rejects(
-    enviarPaqueteFormSubmit(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
+    enviarPaqueteFormspree(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
     /respondió 503/,
   );
 });
@@ -115,7 +113,7 @@ test("un fallo de conexión se explica sin explosionar", async () => {
     throw new TypeError("Failed to fetch");
   };
   await assert.rejects(
-    enviarPaqueteFormSubmit(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
+    enviarPaqueteFormspree(paquete, { fetchImpl: fetchFalso, timeoutMs: 1000 }),
     /No se pudo conectar/,
   );
 });
@@ -130,7 +128,7 @@ test("si el servicio tarda demasiado se aborta y se avisa", async () => {
       });
     });
   await assert.rejects(
-    enviarPaqueteFormSubmit(paquete, { fetchImpl: fetchColgado, timeoutMs: 20 }),
+    enviarPaqueteFormspree(paquete, { fetchImpl: fetchColgado, timeoutMs: 20 }),
     /tardando demasiado/,
   );
 });
