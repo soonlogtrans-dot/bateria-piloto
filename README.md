@@ -1,4 +1,4 @@
-# Batería piloto — web
+# Batería piloto — web (v0.5)
 
 Versión web de los cuestionarios del **Kit Piloto v0.2 / Entrega Completa v0.3** de la Batería de Evaluación.
 
@@ -14,7 +14,7 @@ Ruta completa de 135 ítems, 25–40 minutos:
 | 2 | Bienestar · WHO‑5 | 5 | índice de 0 a 100 |
 | 3 | Sentido de vida · MLQ | 10 | Presencia y Búsqueda por separado, 5–35 |
 
-La página se usa a sí misma como aplicación: portada → encuadre → tres cuestionarios → resultados. Una pregunta por pantalla, sin respuestas obligatorias, con pausa, reanudación y exportación.
+La página se usa a sí misma como aplicación: portada → encuadre → tres cuestionarios → resultados. Una pregunta por pantalla, sin respuestas obligatorias, con pausa, reanudación, exportación y envío por correo al equipo.
 
 **Alcance de esta publicación:** sólo los tests de personalidad y psicológicos. No incluye los módulos cualitativos del kit ni datos de participantes. El diseño está pensado para no recibir datos personales: no pide nombre ni correo.
 
@@ -23,20 +23,21 @@ La página se usa a sí misma como aplicación: portada → encuadre → tres cu
 1. La persona abre el enlace.
 2. Lee el encuadre y marca que participa voluntariamente.
 3. Responde los tres cuestionarios. Puede dejar ítems en blanco.
-4. Al final ve sus medias y descarga un archivo `resultados-CODIGO.json`.
-5. Envía ese archivo por el medio por el que recibió el enlace. La página no lo envía sola.
+4. Al final ve sus medias y toca **«Enviar resultados al equipo»**. La página hace un POST a FormSubmit (formsubmit.co) que reenvía el JSON a **archimistagoogo@gmail.com**.
+5. Si no quiere enviar en ese momento, puede **descargar** `resultados-CODIGO.json`, copiar el resumen o imprimirlo.
 
-El código `B-XXXXXX` y el `localStorage` son de cada navegador. Borrar los datos del navegador borra también las respuestas; la página ofrece un botón para ello.
+El código `B-XXXXXX` y el `localStorage` son de cada navegador. El envío sólo ocurre cuando la persona toca el botón: no se envía nada al terminar automáticamente. Después se muestra «Resultados enviados»; si falla la red, se puede reintentar. El correo que llega al equipo incluye un campo `resultado_json` con exactamente el mismo JSON que el archivo descargable (respuestas crudas, puntajes, faltantes, fechas, código, versión y notas).
 
 ## Privacidad
 
-- Sin backend, sin base de datos, sin analítica, sin cookies de terceros y sin recursos externos.
-- Las respuestas se guardan sólo en `localStorage` del dispositivo. Ningún `fetch`, `sendBeacon` ni formulario.
-- La política de contenido del documento bloquea conexiones (`connect-src 'none'`) y scripts externos.
-- Para enviar los resultados hace falta descargar el JSON y compartirlo manualmente.
-- El hosting es GitHub Pages; como cualquier servidor web, puede registrar la solicitud HTTP. Eso no incluye las respuestas, que nunca salen del navegador.
+- La página es estática y no tiene backend propio, base de datos, analítica, cookies de terceros ni recursos externos al cargarse.
+- Las respuestas se guardan en `localStorage` del dispositivo mientras se responde.
+- Al tocar «Enviar resultados al equipo», el paquete se manda por HTTPS a **FormSubmit** (`formsubmit.co`, Devro LABS), que lo reenvía por correo al equipo. Según la documentación de FormSubmit, conserva los envíos hasta 30 días. El correo del equipo y el servicio son, por tanto, parte del flujo cuando se usa el envío.
+- La CSP permite conexiones únicamente a `https://formsubmit.co` (`connect-src https://formsubmit.co`); no hay scripts externos. La página declara `no-referrer`, pero el `fetch` de envío fija un referrer de origen de GitHub Pages porque FormSubmit lo exige para aceptar el POST (probado desde el dominio publicado).
+- El envío no es automático al terminar: exige el clic en el botón. La persona también puede descargar el JSON y no enviarlo.
+- El hosting es GitHub Pages; como cualquier servidor web, puede registrar la solicitud HTTP. El equipo debe tratar los correos recibidos como datos sensibles y borrarlos cuando ya no los necesite.
 
-Si se publica en un hosting distinto hay que revisar de nuevo esas condiciones.
+El endpoint, el correo destino y la URL de la página están en `js/envio.js`. Si se publica en otro dominio o cambia el correo, hay que actualizar esas constantes y volver a probar la activación de FormSubmit.
 
 ## Archivos
 
@@ -45,9 +46,11 @@ index.html                 aplicación (una sola página)
 css/estilo.css             estilos, responsive y estilos de impresión
 js/datos.js                ítems, escalas, facetas y dominios (generado)
 js/puntuacion.js           puntuación pura, sin DOM
+js/envio.js                armado del paquete y envío a FormSubmit
 js/app.js                  estado local, pantallas y eventos
 fuentes/                   Instrument Sans + OFL.txt
 pruebas/puntuacion.test.mjs
+pruebas/envio.test.mjs
 tools/generar_datos.py     extrae ítems y claves del kit original
 robots.txt                 noindex para un piloto
 ```
@@ -63,6 +66,8 @@ python -m http.server 8080
 ```
 
 No hay paso de compilación ni dependencias de producción.
+
+**Nota sobre el envío:** FormSubmit exige activar el correo destino la primera vez (manda un correo de confirmación) y puede tardar alrededor de un minuto en responder; la interfaz lo indica mientras espera y permite reintentar. Si se cambia de correo destino hay que volver a activar. Para procesar un resultado recibido, guardar el contenido de `resultado_json` como archivo `.json` y recalcular los puntajes con `js/puntuacion.js` o con la lógica documentada abajo.
 
 ## Puntuación
 

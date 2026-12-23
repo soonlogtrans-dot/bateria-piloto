@@ -8,6 +8,7 @@ import {
   respuestasVacias,
   totalPreguntas,
 } from "./puntuacion.js";
+import { CORREO_EQUIPO, enviarPaqueteFormSubmit } from "./envio.js";
 
 const CLAVE = "bateria-piloto-v1";
 const VERSION_ESTADO = 1;
@@ -23,6 +24,8 @@ let revisionActiva = false;
 let colaRevision = [];
 let indiceRevision = 0;
 let almacenamientoOk = probarAlmacenamiento();
+let envioEnCurso = false;
+let errorEnvio = null;
 
 /* Utilidades ------------------------------------------------------------- */
 
@@ -94,6 +97,7 @@ function estadoNuevo() {
     finalizadoEn: null,
     respuestas: respuestasVacias(),
     cursor: null,
+    envio: null,
   };
 }
 
@@ -131,6 +135,14 @@ function normalizarEstado(datos) {
     if (typeof datos.finalizadoEn === "string") {
       base.finalizadoEn = datos.finalizadoEn;
       base.cursor = null;
+      if (
+        datos.envio &&
+        datos.envio.estado === "enviado" &&
+        typeof datos.envio.fecha === "string" &&
+        !Number.isNaN(Date.parse(datos.envio.fecha))
+      ) {
+        base.envio = { estado: "enviado", fecha: datos.envio.fecha };
+      }
     }
   }
   return base;
@@ -259,8 +271,8 @@ function renderInicio() {
       </section>
 
       <section class="aviso-privacidad" aria-label="Privacidad">
-        <h2 class="aviso-privacidad__titulo">Tus respuestas se quedan acá.</h2>
-        <p class="aviso-privacidad__texto">Se guardan sólo en este navegador. No viajan a ningún servidor. Al terminar podés descargar un archivo con tus resultados para enviárselo al equipo.</p>
+        <h2 class="aviso-privacidad__titulo">Vos decidís cuándo enviarlas.</h2>
+        <p class="aviso-privacidad__texto">Mientras respondés, se guardan sólo en este navegador. Al terminar podés enviarlas al equipo con un clic: el envío pasa por FormSubmit y llega a ${esc(CORREO_EQUIPO)}. También podés descargarlas.</p>
       </section>
       <p class="letra-chica">No es un diagnóstico ni una consulta psicológica. Si necesitás ayuda urgente, acudí a un servicio de emergencia o a un profesional de salud.</p>
     </div>`;
@@ -277,7 +289,7 @@ function renderConsentimiento() {
         <li><p><strong>Es voluntario.</strong> Podés cerrar la página cuando quieras o dejar preguntas en blanco.</p></li>
         <li><p><strong>No es un diagnóstico.</strong> Los puntajes son descriptivos y no reemplazan una consulta con un profesional de salud.</p></li>
         <li><p><strong>Podés pausar y continuar.</strong> Tus respuestas se guardan automáticamente en este dispositivo.</p></li>
-        <li><p><strong>Los resultados son para el equipo.</strong> Al final podrás descargar un archivo y enviárselo a quien te compartió el enlace. La página no lo envía por su cuenta.</p></li>
+        <li><p><strong>Los resultados son para el equipo.</strong> Al terminar podés enviarlos con un botón: el envío usa FormSubmit, un servicio externo que reenvía el archivo al correo del equipo y lo conserva hasta 30 días. También podés descargarlo. Si no tocás el botón, nada sale de este dispositivo.</p></li>
         <li><p><strong>Podés pedir que se borren.</strong> El botón «Borrar mis respuestas» elimina lo guardado en este navegador.</p></li>
         <li><p><strong>No es atención de urgencia.</strong> Si estás en crisis, acudí a un servicio de emergencia o a un profesional de salud.</p></li>
       </ul>
@@ -450,25 +462,51 @@ function renderResultados() {
   const avisoFaltan =
     faltan.length > 0
       ? `<div class="aviso-faltan">
-          <p><strong>Faltan ${faltan.length} ${faltan.length === 1 ? "respuesta" : "respuestas"}.</strong> Las facetas o índices que dependen de ellas quedan sin calcular. Podés completarlas ahora o descargar el resultado así como está.</p>
+          <p><strong>Faltan ${faltan.length} ${faltan.length === 1 ? "respuesta" : "respuestas"}.</strong> Las facetas o índices que dependen de ellas quedan sin calcular. Podés completarlas ahora, o enviar y descargar el resultado así como está.</p>
           <button class="boton boton--secundario" type="button" data-accion="completar-faltantes">Completar las que faltan</button>
         </div>`
       : "";
+
+  const enviado = estado.envio?.estado === "enviado";
+  const bloqueEnvio = enviado
+    ? `<section class="envio envio--hecho" id="envio" aria-labelledby="titulo-envio">
+        <div class="envio__texto">
+          <p class="antetitulo">Envío al equipo</p>
+          <h2 id="titulo-envio" tabindex="-1">Resultados enviados.</h2>
+          <p>Se envió una copia a <strong>${esc(CORREO_EQUIPO)}</strong> el ${esc(fechaLarga(estado.envio.fecha))}.</p>
+          <p class="envio__estado" id="estado-envio" role="status"></p>
+        </div>
+        <div class="envio__accion">
+          <button class="boton boton--secundario" type="button" data-accion="enviar" id="boton-enviar">Reenviar</button>
+        </div>
+      </section>`
+    : `<section class="envio" id="envio" aria-labelledby="titulo-envio">
+        <div class="envio__texto">
+          <p class="antetitulo">Envío al equipo</p>
+          <h2 id="titulo-envio" tabindex="-1">Enviá tus resultados.</h2>
+          <p>Cuando estés conforme con tus respuestas, enviálas a <strong>${esc(CORREO_EQUIPO)}</strong>. El envío usa FormSubmit y sólo sale de tu dispositivo si tocás el botón. También podés descargar una copia.</p>
+          ${errorEnvio ? `<p class="envio__error" role="alert">${esc(errorEnvio)}</p>` : '<p class="envio__estado" id="estado-envio" role="status"></p>'}
+        </div>
+        <div class="envio__accion">
+          <button class="boton boton--primario" type="button" data-accion="enviar" id="boton-enviar">${errorEnvio ? "Reintentar envío" : "Enviar resultados al equipo"}</button>
+        </div>
+      </section>`;
 
   main.innerHTML = `
     <div class="vista resultados">
       <header class="resultado-cabecera">
         <p class="antetitulo">Fin de la batería</p>
         <h1>Tus resultados.</h1>
-        <p class="entradilla">Gracias por participar. Este es el resumen de tus respuestas. Descargá el archivo y enviáselo por el mismo medio por el que te llegó este enlace.</p>
+        <p class="entradilla">Gracias por participar. Revisá tus resultados y, cuando estés conforme, envialos al equipo. También podés guardar una copia.</p>
+        <p class="meta-archivo">Código <strong>${esc(estado.codigo)}</strong> · ${respondidas} de ${TOTAL} respuestas · finalizado el ${esc(fecha)}</p>
+        ${avisoFaltan}
+        ${bloqueEnvio}
         <div class="acciones-archivo">
-          <button class="boton boton--primario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
+          <button class="boton boton--secundario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
           <button class="boton boton--secundario" type="button" data-accion="copiar">Copiar resumen</button>
           <button class="boton boton--secundario" type="button" data-accion="imprimir">Imprimir o guardar PDF</button>
         </div>
         <p class="estado-acciones" id="estado-acciones" role="status"></p>
-        <p class="meta-archivo">Código <strong>${esc(estado.codigo)}</strong> · ${respondidas} de ${TOTAL} respuestas · finalizado el ${esc(fecha)}</p>
-        ${avisoFaltan}
       </header>
 
       <section class="resultado-seccion" aria-labelledby="titulo-ipip">
@@ -525,7 +563,7 @@ function renderResultados() {
       </section>
 
       <div class="resultado-pie-acciones">
-        <button class="boton boton--primario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
+        <button class="boton boton--secundario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
         <button class="boton--texto" type="button" data-accion="reiniciar">Empezar de nuevo</button>
         <button class="boton--texto" type="button" data-accion="borrar">Borrar mis respuestas de este dispositivo</button>
       </div>
@@ -652,6 +690,8 @@ function saltarPregunta() {
   const cursor = estado.cursor;
   if (!cursor || cursor.fase !== "pregunta") return;
   estado.respuestas[cursor.prueba][cursor.indice] = null;
+  estado.envio = null;
+  errorEnvio = null;
   guardar();
   avanzar();
 }
@@ -689,6 +729,8 @@ function reiniciar() {
   revisionActiva = false;
   colaRevision = [];
   indiceRevision = 0;
+  envioEnCurso = false;
+  errorEnvio = null;
   guardar();
   vista = "inicio";
   render();
@@ -724,7 +766,7 @@ function construirPaquete() {
     versionSitio: DATOS.version,
     fechaInicio: estado.iniciadoEn,
     fechaFinalizacion: estado.finalizadoEn,
-    fechaDescarga: ahora(),
+    fechaGeneracion: ahora(),
     completa: faltan.length === 0,
     respondidas: contarRespondidas(estado.respuestas),
     total: TOTAL,
@@ -747,6 +789,42 @@ function construirPaquete() {
       "Autoinforme descriptivo. No es diagnóstico ni consulta. Sin baremos bolivianos. No comparar escalas entre instrumentos.",
     ],
   };
+}
+
+async function enviarResultados() {
+  if (envioEnCurso || !estado.finalizadoEn) return;
+  const codigoEnviado = estado.codigo;
+  envioEnCurso = true;
+  errorEnvio = null;
+
+  const boton = document.getElementById("boton-enviar");
+  const lineaEstado = document.getElementById("estado-envio");
+  const bloque = document.getElementById("envio");
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Enviando…";
+  }
+  if (lineaEstado) {
+    lineaEstado.textContent = "Enviando resultados al equipo. Puede tardar un poco; no cierres esta página.";
+  }
+  bloque?.setAttribute("aria-busy", "true");
+
+  try {
+    const envio = await enviarPaqueteFormSubmit(construirPaquete());
+    envioEnCurso = false;
+    if (estado.codigo !== codigoEnviado) return;
+    estado.envio = { estado: "enviado", fecha: envio.fecha };
+    guardar();
+    if (vista === "resultados") {
+      render(false);
+      document.getElementById("titulo-envio")?.focus({ preventScroll: true });
+    }
+  } catch (error) {
+    envioEnCurso = false;
+    if (estado.codigo !== codigoEnviado) return;
+    errorEnvio = error?.message || "No se pudo completar el envío. Revisá la conexión e intentá de nuevo.";
+    if (vista === "resultados") render(false);
+  }
 }
 
 function descargarResultados() {
@@ -874,6 +952,8 @@ document.addEventListener("click", (evento) => {
     reiniciar();
   } else if (accion === "descargar") {
     descargarResultados();
+  } else if (accion === "enviar") {
+    enviarResultados();
   } else if (accion === "copiar") {
     copiarResumen();
   } else if (accion === "imprimir") {
@@ -902,6 +982,8 @@ document.addEventListener("change", (evento) => {
     const valor = Number(objetivo.value);
     if (!esRespuestaValida(cursor.prueba, valor)) return;
     estado.respuestas[cursor.prueba][cursor.indice] = valor;
+    estado.envio = null;
+    errorEnvio = null;
     guardar();
     actualizarControlesPregunta(valor);
   }
