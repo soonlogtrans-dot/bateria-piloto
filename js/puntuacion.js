@@ -5,6 +5,16 @@ import { DATOS } from "./datos.js";
 
 export const ORDEN_PRUEBAS = ["ipip", "who5", "mlq"];
 
+/**
+ * Devuelve las pruebas válidas en el orden de la batería.
+ * Si la selección no es una lista (por ejemplo, un estado anterior a v0.6),
+ * se conserva la batería completa.
+ */
+export function normalizarSeleccion(seleccion) {
+  if (!Array.isArray(seleccion)) return [...ORDEN_PRUEBAS];
+  return ORDEN_PRUEBAS.filter((prueba) => seleccion.includes(prueba));
+}
+
 /** Devuelve una respuesta vacía (null = en blanco) con la longitud correcta. */
 export function respuestasVacias() {
   return {
@@ -145,9 +155,9 @@ export function calcularPuntajes(respuestas) {
 }
 
 /** Lista ordenada de preguntas en blanco: {prueba, indice, numero}. */
-export function faltantesGlobales(respuestas) {
+export function faltantesGlobales(respuestas, seleccion = ORDEN_PRUEBAS) {
   const faltan = [];
-  for (const prueba of ORDEN_PRUEBAS) {
+  for (const prueba of normalizarSeleccion(seleccion)) {
     const items = DATOS.pruebas[prueba].items;
     for (let i = 0; i < items.length; i++) {
       if (!esRespuestaValida(prueba, respuestas?.[prueba]?.[i])) {
@@ -158,9 +168,9 @@ export function faltantesGlobales(respuestas) {
   return faltan;
 }
 
-export function contarRespondidas(respuestas) {
+export function contarRespondidas(respuestas, seleccion = ORDEN_PRUEBAS) {
   let total = 0;
-  for (const prueba of ORDEN_PRUEBAS) {
+  for (const prueba of normalizarSeleccion(seleccion)) {
     const items = DATOS.pruebas[prueba].items;
     for (let i = 0; i < items.length; i++) {
       if (esRespuestaValida(prueba, respuestas?.[prueba]?.[i])) total++;
@@ -169,6 +179,9 @@ export function contarRespondidas(respuestas) {
   return total;
 }
 
-export function totalPreguntas() {
-  return ORDEN_PRUEBAS.reduce((suma, prueba) => suma + DATOS.pruebas[prueba].items.length, 0);
+export function totalPreguntas(seleccion = ORDEN_PRUEBAS) {
+  return normalizarSeleccion(seleccion).reduce(
+    (suma, prueba) => suma + DATOS.pruebas[prueba].items.length,
+    0,
+  );
 }

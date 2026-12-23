@@ -202,7 +202,7 @@ def construir_mlq() -> dict:
 
 def main() -> None:
     datos = {
-        "version": "0.5",
+        "version": "0.6",
         "actualizado": "2026-12-23",
         "pruebas": {
             "ipip": construir_neo(),

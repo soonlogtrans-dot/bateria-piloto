@@ -13,7 +13,8 @@ import {
 const paquete = {
   esquema: "bateria-piloto.resultados.v1",
   codigo: "B-ABC234",
-  versionSitio: "0.5",
+  versionSitio: "0.6",
+  pruebasSeleccionadas: ["ipip", "who5", "mlq"],
   fechaInicio: "2026-12-23T13:00:00.000Z",
   fechaFinalizacion: "2026-12-23T13:20:00.000Z",
   fechaGeneracion: "2026-12-23T13:21:00.000Z",
@@ -40,8 +41,9 @@ test("la carga para Formspree incluye el paquete completo y el asunto", () => {
   assert.equal(carga.completa, "no");
   assert.equal(carga.respondidas, "133");
   assert.equal(carga.total, "135");
-  assert.equal(carga.version_sitio, "0.5");
+  assert.equal(carga.version_sitio, "0.6");
   assert.deepEqual(JSON.parse(carga.faltantes), paquete.faltantes);
+  assert.deepEqual(JSON.parse(carga.pruebas_seleccionadas), paquete.pruebasSeleccionadas);
   // El JSON debe poder reconstruirse exactamente a partir del correo.
   assert.deepEqual(JSON.parse(carga.resultado_json), paquete);
 });

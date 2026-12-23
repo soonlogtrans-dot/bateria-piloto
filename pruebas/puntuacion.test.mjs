@@ -8,6 +8,7 @@ import {
   contarRespondidas,
   esRespuestaValida,
   faltantesGlobales,
+  normalizarSeleccion,
   puntuarMlq,
   puntuarNeo,
   puntuarWho5,
@@ -246,4 +247,24 @@ test("esRespuestaValida conoce los rangos de cada prueba", () => {
   assert.equal(esRespuestaValida("mlq", 8), false);
   assert.equal(esRespuestaValida("mlq", null), false);
   assert.equal(esRespuestaValida("otra", 3), false);
+});
+
+test("la selección de pruebas normaliza, suma y cuenta sólo las elegidas", () => {
+  assert.deepEqual(normalizarSeleccion(undefined), ORDEN_PRUEBAS);
+  assert.deepEqual(normalizarSeleccion(["mlq", "ipip", "otra", "mlq"]), ["ipip", "mlq"]);
+  assert.deepEqual(normalizarSeleccion([]), []);
+
+  assert.equal(totalPreguntas(), 135);
+  assert.equal(totalPreguntas(["who5"]), 5);
+  assert.equal(totalPreguntas(["ipip", "mlq"]), 130);
+  assert.equal(totalPreguntas([]), 0);
+
+  const respuestas = respuestasVacias();
+  respuestas.who5 = [5, 4, 3, 2, 1];
+  assert.equal(contarRespondidas(respuestas, ["ipip", "who5"]), 5);
+  assert.equal(contarRespondidas(respuestas), 5);
+  assert.equal(faltantesGlobales(respuestas, ["ipip", "who5"]).length, 120);
+  assert.equal(faltantesGlobales(respuestas, ["ipip", "who5"]).some((f) => f.prueba === "mlq"), false);
+  assert.deepEqual(faltantesGlobales(respuestas, ["who5"]), []);
+  assert.deepEqual(faltantesGlobales(respuestas, []), []);
 });

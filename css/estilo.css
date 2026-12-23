@@ -595,6 +595,94 @@ body[data-vista="prueba"] .pie {
   cursor: pointer;
 }
 
+.elegir-pruebas {
+  min-inline-size: 0;
+  margin: 0 0 26px;
+  padding: 20px 24px 20px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio);
+  background: rgba(255, 253, 248, 0.5);
+}
+
+.elegir-pruebas legend {
+  padding: 0 8px;
+  margin-left: -8px;
+  color: var(--tinta);
+  font-size: 1.25rem;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.elegir-pruebas__ayuda {
+  margin: 0 0 14px;
+  color: var(--tinta-suave);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.elegir-pruebas__opciones {
+  display: grid;
+  gap: 10px;
+}
+
+.prueba-elegible {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px 16px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--blanco);
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.prueba-elegible:hover {
+  border-color: var(--linea-fuerte);
+}
+
+.prueba-elegible:has(input:checked) {
+  border-color: var(--verde);
+  background: var(--verde-claro);
+}
+
+.prueba-elegible input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--verde);
+  cursor: pointer;
+}
+
+.prueba-elegible__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prueba-elegible__nombre {
+  color: var(--tinta);
+  font-weight: 620;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.prueba-elegible__meta {
+  color: var(--tinta-suave);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.elegir-pruebas__estado {
+  min-height: 1.2em;
+  margin: 12px 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
 /* Prueba ------------------------------------------------------------------ */
 
 .barra-paso {

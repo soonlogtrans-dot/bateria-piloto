@@ -5,6 +5,7 @@ import {
   contarRespondidas,
   esRespuestaValida,
   faltantesGlobales,
+  normalizarSeleccion,
   respuestasVacias,
   totalPreguntas,
 } from "./puntuacion.js";
@@ -12,7 +13,6 @@ import { CORREO_EQUIPO, enviarPaqueteFormspree } from "./envio.js";
 
 const CLAVE = "bateria-piloto-v1";
 const VERSION_ESTADO = 1;
-const TOTAL = totalPreguntas();
 const NEO = DATOS.pruebas.ipip;
 
 const main = document.getElementById("contenido");
@@ -98,6 +98,7 @@ function estadoNuevo() {
     respuestas: respuestasVacias(),
     cursor: null,
     envio: null,
+    seleccion: [...ORDEN_PRUEBAS],
   };
 }
 
@@ -109,6 +110,7 @@ function normalizarEstado(datos) {
   if (typeof datos.actualizadoEn === "string") base.actualizadoEn = datos.actualizadoEn;
   if (typeof datos.consentimientoEn === "string") base.consentimientoEn = datos.consentimientoEn;
   if (typeof datos.iniciadoEn === "string") base.iniciadoEn = datos.iniciadoEn;
+  base.seleccion = normalizarSeleccion(datos.seleccion);
 
   for (const prueba of ORDEN_PRUEBAS) {
     const original = Array.isArray(datos.respuestas?.[prueba]) ? datos.respuestas[prueba] : [];
@@ -175,9 +177,24 @@ function vistaInicial() {
   return "inicio";
 }
 
+function seleccionActual() {
+  return normalizarSeleccion(estado.seleccion);
+}
+
+function totalElegido() {
+  return totalPreguntas(seleccionActual());
+}
+
+function textoSeleccion(seleccion) {
+  if (!seleccion.length) return "Elegí al menos un cuestionario para continuar.";
+  if (seleccion.length === ORDEN_PRUEBAS.length) return "Elegiste los tres cuestionarios.";
+  const nombres = seleccion.map((id) => DATOS.pruebas[id].nombre);
+  return `Elegiste ${seleccion.length} de 3: ${nombres.join(" y ")}.`;
+}
+
 function numeroGlobal(prueba, indice) {
   let antes = 0;
-  for (const id of ORDEN_PRUEBAS) {
+  for (const id of seleccionActual()) {
     if (id === prueba) break;
     antes += DATOS.pruebas[id].items.length;
   }
@@ -210,18 +227,21 @@ function actualizarTitulo() {
 /* Vistas ----------------------------------------------------------------- */
 
 function renderInicio() {
-  const respondidas = contarRespondidas(estado.respuestas);
+  const seleccion = seleccionActual();
+  const total = totalElegido();
+  const respondidas = contarRespondidas(estado.respuestas, seleccion);
   const enCurso = Boolean(estado.consentimientoEn && !estado.finalizadoEn && estado.cursor);
   const terminado = Boolean(estado.finalizadoEn);
+  const detalleElegidos = seleccion.length < ORDEN_PRUEBAS.length ? ` Elegiste ${seleccion.length} de 3 cuestionarios.` : "";
 
   let accionPrincipal;
   let notaAvance = "";
   if (terminado) {
     accionPrincipal = '<button class="boton boton--primario" type="button" data-accion="ver-resultados">Ver mis resultados</button>';
-    notaAvance = `<p class="avance-pausa">Cuestionarios completados · ${respondidas} de ${TOTAL} respuestas.</p>`;
+    notaAvance = `<p class="avance-pausa">Cuestionarios completados · ${respondidas} de ${total} respuestas.${detalleElegidos}</p>`;
   } else if (enCurso) {
     accionPrincipal = '<button class="boton boton--primario" type="button" data-accion="continuar">Continuar</button>';
-    notaAvance = `<p class="avance-pausa">Vas ${respondidas} de ${TOTAL} respuestas. Podés seguir donde dejaste.</p>`;
+    notaAvance = `<p class="avance-pausa">Vas ${respondidas} de ${total} respuestas.${detalleElegidos} Podés seguir donde dejaste.</p>`;
   } else {
     accionPrincipal = '<button class="boton boton--primario" type="button" data-accion="empezar">Comenzar</button>';
   }
@@ -251,10 +271,10 @@ function renderInicio() {
         <div class="portada__texto">
           <p class="antetitulo">Evaluación · piloto voluntario</p>
           <h1>Tres cuestionarios, un rato para vos.</h1>
-          <p class="entradilla">Personalidad, bienestar y sentido de vida. Tus respuestas ayudan a poner a prueba esta batería de evaluación.</p>
+          <p class="entradilla">Personalidad, bienestar y sentido de vida. Elegí uno, dos o los tres; tus respuestas ayudan a poner a prueba esta batería de evaluación.</p>
           <div class="acciones">
             ${accionPrincipal}
-            <span class="nota-acciones">25–40 min · 135 preguntas</span>
+            <span class="nota-acciones">Vos elegís cuáles responder.</span>
           </div>
           ${notaAvance}
           ${accionSecundaria}
@@ -279,12 +299,25 @@ function renderInicio() {
 }
 
 function renderConsentimiento() {
+  const seleccion = seleccionActual();
+  const opciones = ORDEN_PRUEBAS.map((id) => {
+    const p = DATOS.pruebas[id];
+    const marcada = seleccion.includes(id) ? "checked" : "";
+    return `<label class="prueba-elegible" for="elige-${esc(id)}">
+      <input type="checkbox" id="elige-${esc(id)}" data-elegir-prueba="${esc(id)}" ${marcada}>
+      <span class="prueba-elegible__cuerpo">
+        <span class="prueba-elegible__nombre">${esc(p.nombre)}</span>
+        <span class="prueba-elegible__meta">${esc(p.instrumento)} · ${p.items.length} preguntas · ${esc(p.tiempo)}</span>
+      </span>
+    </label>`;
+  }).join("");
+
   main.innerHTML = `
     <div class="vista encuadre">
       ${avisoAlmacenamiento()}
       <p class="antetitulo">Antes de empezar</p>
       <h1>Un encuadre claro.</h1>
-      <p class="entradilla">Estos tres cuestionarios son parte de un piloto voluntario. Leé con atención estas condiciones:</p>
+      <p class="entradilla">Podés elegir cuáles de estos tres cuestionarios responder. Leé con atención estas condiciones:</p>
       <ul class="lista-clara">
         <li><p><strong>Es voluntario.</strong> Podés cerrar la página cuando quieras o dejar preguntas en blanco.</p></li>
         <li><p><strong>No es un diagnóstico.</strong> Los puntajes son descriptivos y no reemplazan una consulta con un profesional de salud.</p></li>
@@ -293,6 +326,12 @@ function renderConsentimiento() {
         <li><p><strong>Podés pedir que se borren.</strong> El botón «Borrar mis respuestas» elimina lo guardado en este navegador.</p></li>
         <li><p><strong>No es atención de urgencia.</strong> Si estás en crisis, acudí a un servicio de emergencia o a un profesional de salud.</p></li>
       </ul>
+      <fieldset class="elegir-pruebas" aria-describedby="ayuda-eleccion elegir-estado">
+        <legend>¿Cuáles querés responder?</legend>
+        <p class="elegir-pruebas__ayuda" id="ayuda-eleccion">Elegí uno, dos o los tres. La selección se puede cambiar acá antes de comenzar.</p>
+        <div class="elegir-pruebas__opciones">${opciones}</div>
+        <p class="elegir-pruebas__estado" id="elegir-estado" role="status">${esc(textoSeleccion(seleccion))}</p>
+      </fieldset>
       <label class="casilla" for="acepto">
         <input type="checkbox" id="acepto" name="acepto">
         <span>Leí y entiendo lo anterior. Quiero participar de forma voluntaria.</span>
@@ -308,7 +347,8 @@ function renderConsentimiento() {
 function renderIntro() {
   const cursor = estado.cursor;
   const prueba = DATOS.pruebas[cursor.prueba];
-  const paso = ORDEN_PRUEBAS.indexOf(cursor.prueba) + 1;
+  const seleccion = seleccionActual();
+  const paso = seleccion.indexOf(cursor.prueba) + 1;
   const instrucciones = prueba.intro.map((p) => `<p>${esc(p)}</p>`).join("");
   const escala = prueba.escala
     .map((o) => `<li><span class="escala-referencia__num">${esc(o.valor)}</span><span>${esc(o.etiqueta)}</span></li>`)
@@ -318,7 +358,7 @@ function renderIntro() {
     <div class="vista prueba">
       ${avisoAlmacenamiento()}
       <div class="barra-paso">
-        <p class="antetitulo">Cuestionario ${paso} de 3</p>
+        <p class="antetitulo">Cuestionario ${paso} de ${seleccion.length}</p>
         <button class="boton--texto" type="button" data-accion="pausar">Pausar</button>
       </div>
       <h1>${esc(prueba.nombre)}.</h1>
@@ -343,10 +383,11 @@ function renderPregunta() {
   const cursor = estado.cursor;
   const prueba = DATOS.pruebas[cursor.prueba];
   const totalPrueba = prueba.items.length;
+  const totalBateria = totalElegido();
   const item = prueba.items[cursor.indice];
   const actual = estado.respuestas[cursor.prueba][cursor.indice];
   const global = numeroGlobal(cursor.prueba, cursor.indice);
-  const porcentaje = Math.round((global / TOTAL) * 100);
+  const porcentaje = Math.round((global / totalBateria) * 100);
   const tipo = cursor.prueba === "who5" ? "Pregunta" : "Afirmación";
   const opciones = prueba.escala
     .map((o) => {
@@ -379,10 +420,10 @@ function renderPregunta() {
         ${botonDerecha}
       </div>
       <div class="progreso">
-        <div class="progreso__riel" role="progressbar" aria-label="Progreso de la batería" aria-valuemin="1" aria-valuemax="${TOTAL}" aria-valuenow="${global}">
-          <span class="progreso__relleno" style="width: ${((global / TOTAL) * 100).toFixed(2)}%"></span>
+        <div class="progreso__riel" role="progressbar" aria-label="Progreso de la batería" aria-valuemin="1" aria-valuemax="${totalBateria}" aria-valuenow="${global}">
+          <span class="progreso__relleno" style="width: ${((global / totalBateria) * 100).toFixed(2)}%"></span>
         </div>
-        <p class="progreso__datos"><span>Pregunta ${global} de ${TOTAL}${marcaRevision}</span><span>${porcentaje} %</span></p>
+        <p class="progreso__datos"><span>Pregunta ${global} de ${totalBateria}${marcaRevision}</span><span>${porcentaje} %</span></p>
       </div>
       ${contexto}
       <fieldset class="campo-pregunta" aria-labelledby="enunciado" aria-describedby="ayuda-escala">
@@ -439,9 +480,10 @@ function bloqueDominioNeo(dominio, puntajes) {
 }
 
 function renderResultados() {
+  const seleccion = seleccionActual();
   const puntajes = calcularPuntajes(estado.respuestas);
-  const faltan = faltantesGlobales(estado.respuestas);
-  const respondidas = contarRespondidas(estado.respuestas);
+  const faltan = faltantesGlobales(estado.respuestas, seleccion);
+  const respondidas = contarRespondidas(estado.respuestas, seleccion);
   const p = puntajes;
   const fecha = fechaLarga(estado.finalizadoEn ?? ahora());
 
@@ -462,7 +504,7 @@ function renderResultados() {
   const avisoFaltan =
     faltan.length > 0
       ? `<div class="aviso-faltan">
-          <p><strong>Faltan ${faltan.length} ${faltan.length === 1 ? "respuesta" : "respuestas"}.</strong> Las facetas o índices que dependen de ellas quedan sin calcular. Podés completarlas ahora, o enviar y descargar el resultado así como está.</p>
+          <p><strong>${faltan.length === 1 ? "Falta 1 respuesta." : `Faltan ${faltan.length} respuestas.`}</strong> Las facetas o índices que dependen de ellas quedan sin calcular. Podés completarlas ahora, o enviar y descargar el resultado así como está.</p>
           <button class="boton boton--secundario" type="button" data-accion="completar-faltantes">Completar las que faltan</button>
         </div>`
       : "";
@@ -492,24 +534,8 @@ function renderResultados() {
         </div>
       </section>`;
 
-  main.innerHTML = `
-    <div class="vista resultados">
-      <header class="resultado-cabecera">
-        <p class="antetitulo">Fin de la batería</p>
-        <h1>Tus resultados.</h1>
-        <p class="entradilla">Gracias por participar. Revisá tus resultados y, cuando estés conforme, envialos al equipo. También podés guardar una copia.</p>
-        <p class="meta-archivo">Código <strong>${esc(estado.codigo)}</strong> · ${respondidas} de ${TOTAL} respuestas · finalizado el ${esc(fecha)}</p>
-        ${avisoFaltan}
-        ${bloqueEnvio}
-        <div class="acciones-archivo">
-          <button class="boton boton--secundario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
-          <button class="boton boton--secundario" type="button" data-accion="copiar">Copiar resumen</button>
-          <button class="boton boton--secundario" type="button" data-accion="imprimir">Imprimir o guardar PDF</button>
-        </div>
-        <p class="estado-acciones" id="estado-acciones" role="status"></p>
-      </header>
-
-      <section class="resultado-seccion" aria-labelledby="titulo-ipip">
+  const seccionIpip = seleccion.includes("ipip")
+    ? `<section class="resultado-seccion" aria-labelledby="titulo-ipip">
         <header class="seccion-cabecera">
           <p class="antetitulo">Personalidad</p>
           <h2 id="titulo-ipip">IPIP‑NEO‑120</h2>
@@ -517,9 +543,11 @@ function renderResultados() {
         </header>
         <div class="dominios">${dominiosHtml}</div>
         <p class="nota-final-seccion">La traducción mexicana al español no está validada en Bolivia y las facetas de Apertura requieren especial cautela. Una media alta sólo indica mayor presencia de lo que mide esa faceta, en tus propias respuestas.</p>
-      </section>
+      </section>`
+    : "";
 
-      <section class="resultado-seccion" aria-labelledby="titulo-who">
+  const seccionWho = seleccion.includes("who5")
+    ? `<section class="resultado-seccion" aria-labelledby="titulo-who">
         <header class="seccion-cabecera">
           <p class="antetitulo">Bienestar</p>
           <h2 id="titulo-who">WHO‑5</h2>
@@ -530,9 +558,11 @@ function renderResultados() {
         </div>
         <div class="medidor medidor--grande" aria-hidden="true"><span class="medidor__relleno" style="width: ${whoAncho}%"></span></div>
         <p class="seccion-nota">Más alto indica mayor bienestar percibido en las últimas dos semanas. No es un diagnóstico de depresión ni de ningún otro cuadro.</p>
-      </section>
+      </section>`
+    : "";
 
-      <section class="resultado-seccion" aria-labelledby="titulo-mlq">
+  const seccionMlq = seleccion.includes("mlq")
+    ? `<section class="resultado-seccion" aria-labelledby="titulo-mlq">
         <header class="seccion-cabecera">
           <p class="antetitulo">Sentido de vida</p>
           <h2 id="titulo-mlq">MLQ</h2>
@@ -550,7 +580,29 @@ function renderResultados() {
             <div class="medidor" aria-hidden="true"><span class="medidor__relleno" style="width: ${anchoBusqueda.toFixed(1)}%"></span></div>
           </div>
         </div>
-      </section>
+      </section>`
+    : "";
+
+  main.innerHTML = `
+    <div class="vista resultados">
+      <header class="resultado-cabecera">
+        <p class="antetitulo">Fin de la batería</p>
+        <h1>Tus resultados.</h1>
+        <p class="entradilla">Gracias por participar. Revisá tus resultados y, cuando estés conforme, envialos al equipo. También podés guardar una copia.</p>
+        <p class="meta-archivo">Código <strong>${esc(estado.codigo)}</strong> · ${seleccion.length} de 3 cuestionarios · ${respondidas} de ${totalElegido()} respuestas · finalizado el ${esc(fecha)}</p>
+        ${avisoFaltan}
+        ${bloqueEnvio}
+        <div class="acciones-archivo">
+          <button class="boton boton--secundario" type="button" data-accion="descargar">Descargar resultados (.json)</button>
+          <button class="boton boton--secundario" type="button" data-accion="copiar">Copiar resumen</button>
+          <button class="boton boton--secundario" type="button" data-accion="imprimir">Imprimir o guardar PDF</button>
+        </div>
+        <p class="estado-acciones" id="estado-acciones" role="status"></p>
+      </header>
+
+      ${seccionIpip}
+      ${seccionWho}
+      ${seccionMlq}
 
       <section class="como-leer" aria-labelledby="titulo-como-leer">
         <h2 id="titulo-como-leer">Para leer con cuidado</h2>
@@ -603,11 +655,13 @@ function render(enfocar = true) {
 
 function aceptarConsentimiento() {
   const casilla = document.getElementById("acepto");
-  if (!casilla?.checked) return;
+  const seleccion = seleccionActual();
+  if (!casilla?.checked || !seleccion.length) return;
   const marca = ahora();
   estado.consentimientoEn = marca;
   if (!estado.iniciadoEn) estado.iniciadoEn = marca;
-  estado.cursor = { prueba: "ipip", indice: 0, fase: "intro" };
+  estado.seleccion = seleccion;
+  estado.cursor = { prueba: seleccion[0], indice: 0, fase: "intro" };
   guardar();
   vista = "prueba";
   render();
@@ -670,8 +724,9 @@ function avanzar() {
     return;
   }
 
-  const pos = ORDEN_PRUEBAS.indexOf(prueba);
-  const siguiente = ORDEN_PRUEBAS[pos + 1];
+  const seleccion = seleccionActual();
+  const pos = seleccion.indexOf(prueba);
+  const siguiente = seleccion[pos + 1];
   if (siguiente) {
     estado.cursor = { prueba: siguiente, indice: 0, fase: "intro" };
     guardar();
@@ -707,7 +762,7 @@ function salirRevision() {
 }
 
 function iniciarRevision() {
-  const faltan = faltantesGlobales(estado.respuestas);
+  const faltan = faltantesGlobales(estado.respuestas, seleccionActual());
   if (!faltan.length) return;
   revisionActiva = true;
   colaRevision = faltan;
@@ -758,18 +813,20 @@ function anunciar(texto) {
 }
 
 function construirPaquete() {
+  const seleccion = seleccionActual();
   const puntajes = calcularPuntajes(estado.respuestas);
-  const faltan = faltantesGlobales(estado.respuestas);
+  const faltan = faltantesGlobales(estado.respuestas, seleccion);
   return {
     esquema: "bateria-piloto.resultados.v1",
     codigo: estado.codigo,
+    pruebasSeleccionadas: [...seleccion],
     versionSitio: DATOS.version,
     fechaInicio: estado.iniciadoEn,
     fechaFinalizacion: estado.finalizadoEn,
     fechaGeneracion: ahora(),
     completa: faltan.length === 0,
-    respondidas: contarRespondidas(estado.respuestas),
-    total: TOTAL,
+    respondidas: contarRespondidas(estado.respuestas, seleccion),
+    total: totalPreguntas(seleccion),
     faltantes: faltan.map((f) => ({ prueba: f.prueba, numero: f.numero })),
     respuestas: {
       ipip: [...estado.respuestas.ipip],
@@ -786,6 +843,7 @@ function construirPaquete() {
       "Los valores faltantes se registran como null.",
       "Si falta un ítem de una faceta, esa faceta no se calcula. Si falta una faceta de un dominio, el dominio no se calcula.",
       "Si falta un ítem de WHO-5, el índice no se calcula. Si falta un ítem de una subescala MLQ, sólo esa subescala queda sin calcular.",
+      "Sólo se administraron las pruebas indicadas en pruebasSeleccionadas; las demás no cuentan como faltantes.",
       "Autoinforme descriptivo. No es diagnóstico ni consulta. Sin baremos bolivianos. No comparar escalas entre instrumentos.",
     ],
   };
@@ -844,29 +902,37 @@ function descargarResultados() {
 }
 
 function construirResumenTexto() {
+  const seleccion = seleccionActual();
   const p = calcularPuntajes(estado.respuestas);
   const lineas = [];
   lineas.push("BATERÍA PILOTO — RESULTADOS");
   lineas.push(`Código: ${estado.codigo}`);
   lineas.push(`Fecha: ${fechaLarga(estado.finalizadoEn ?? ahora())}`);
-  lineas.push(`Respuestas: ${contarRespondidas(estado.respuestas)} de ${TOTAL}`);
+  lineas.push(`Cuestionarios: ${seleccion.map((id) => DATOS.pruebas[id].instrumento).join(", ")}`);
+  lineas.push(`Respuestas: ${contarRespondidas(estado.respuestas, seleccion)} de ${totalPreguntas(seleccion)}`);
   lineas.push("");
-  lineas.push("IPIP‑NEO‑120 — Personalidad (medias de 1 a 5)");
-  for (const dominio of NEO.dominios) {
-    lineas.push(`${dominio.nombre}: ${fmt2(p.ipip.dominios[dominio.id])}`);
-    for (const id of dominio.facetas) {
-      const faceta = NEO.facetas.find((f) => f.id === id);
-      lineas.push(`  ${faceta.nombre}: ${fmt2(p.ipip.facetas[id])}`);
+  if (seleccion.includes("ipip")) {
+    lineas.push("IPIP‑NEO‑120 — Personalidad (medias de 1 a 5)");
+    for (const dominio of NEO.dominios) {
+      lineas.push(`${dominio.nombre}: ${fmt2(p.ipip.dominios[dominio.id])}`);
+      for (const id of dominio.facetas) {
+        const faceta = NEO.facetas.find((f) => f.id === id);
+        lineas.push(`  ${faceta.nombre}: ${fmt2(p.ipip.facetas[id])}`);
+      }
+      lineas.push("");
     }
+  }
+  if (seleccion.includes("who5")) {
+    lineas.push("WHO‑5 — Bienestar");
+    lineas.push(p.who5.indice === null ? "  Sin datos: faltan respuestas." : `  Índice: ${p.who5.indice}/100`);
     lineas.push("");
   }
-  lineas.push("WHO‑5 — Bienestar");
-  lineas.push(p.who5.indice === null ? "  Sin datos: faltan respuestas." : `  Índice: ${p.who5.indice}/100`);
-  lineas.push("");
-  lineas.push("MLQ — Sentido de vida");
-  lineas.push(`  Presencia de sentido: ${p.mlq.presencia === null ? "Sin datos" : p.mlq.presencia + "/35"}`);
-  lineas.push(`  Búsqueda de sentido: ${p.mlq.busqueda === null ? "Sin datos" : p.mlq.busqueda + "/35"}`);
-  lineas.push("");
+  if (seleccion.includes("mlq")) {
+    lineas.push("MLQ — Sentido de vida");
+    lineas.push(`  Presencia de sentido: ${p.mlq.presencia === null ? "Sin datos" : p.mlq.presencia + "/35"}`);
+    lineas.push(`  Búsqueda de sentido: ${p.mlq.busqueda === null ? "Sin datos" : p.mlq.busqueda + "/35"}`);
+    lineas.push("");
+  }
   lineas.push("Autoinforme descriptivo. No es diagnóstico ni consulta. Sin baremos bolivianos.");
   return lineas.join("\n");
 }
@@ -899,6 +965,12 @@ async function copiarResumen() {
 
 function enfocarDespues(callback) {
   window.setTimeout(callback, 0);
+}
+
+function actualizarBotonAceptar() {
+  const boton = document.getElementById("boton-aceptar");
+  const acepto = document.getElementById("acepto");
+  if (boton) boton.disabled = !(acepto?.checked && seleccionActual().length > 0);
 }
 
 /* Eventos ---------------------------------------------------------------- */
@@ -972,8 +1044,16 @@ dialogoAcerca.addEventListener("click", (evento) => {
 document.addEventListener("change", (evento) => {
   const objetivo = evento.target;
   if (objetivo.id === "acepto") {
-    const boton = document.getElementById("boton-aceptar");
-    if (boton) boton.disabled = !objetivo.checked;
+    actualizarBotonAceptar();
+    return;
+  }
+  if (objetivo.matches?.("input[data-elegir-prueba]")) {
+    const seleccion = ORDEN_PRUEBAS.filter((id) => document.getElementById(`elige-${id}`)?.checked);
+    estado.seleccion = seleccion;
+    guardar();
+    const estadoElegir = document.getElementById("elegir-estado");
+    if (estadoElegir) estadoElegir.textContent = textoSeleccion(seleccion);
+    actualizarBotonAceptar();
     return;
   }
   if (objetivo.matches?.('input[name="respuesta"]')) {

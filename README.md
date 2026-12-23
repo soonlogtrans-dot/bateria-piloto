@@ -1,4 +1,4 @@
-# Batería piloto — web (v0.5)
+# Batería piloto — web (v0.6)
 
 Versión web de los cuestionarios del **Kit Piloto v0.2 / Entrega Completa v0.3** de la Batería de Evaluación.
 
@@ -6,7 +6,7 @@ Versión web de los cuestionarios del **Kit Piloto v0.2 / Entrega Completa v0.3*
 
 ## Qué incluye
 
-Ruta completa de 135 ítems, 25–40 minutos:
+Los tres cuestionarios suman 135 ítems (25–40 minutos). Antes de comenzar, la persona elige cuáles responder:
 
 | Orden | Cuestionario | Ítems | Puntaje |
 |---|---|---:|---|
@@ -14,19 +14,19 @@ Ruta completa de 135 ítems, 25–40 minutos:
 | 2 | Bienestar · WHO‑5 | 5 | índice de 0 a 100 |
 | 3 | Sentido de vida · MLQ | 10 | Presencia y Búsqueda por separado, 5–35 |
 
-La página se usa a sí misma como aplicación: portada → encuadre → tres cuestionarios → resultados. Una pregunta por pantalla, sin respuestas obligatorias, con pausa, reanudación, exportación y envío por correo al equipo.
+La página se usa a sí misma como aplicación: portada → encuadre con selección → cuestionarios elegidos → resultados. Se puede elegir uno, dos o los tres. Una pregunta por pantalla, sin respuestas obligatorias, con pausa, reanudación, exportación y envío por correo al equipo.
 
 **Alcance de esta publicación:** sólo los tests de personalidad y psicológicos. No incluye los módulos cualitativos del kit ni datos de participantes. El diseño está pensado para no recibir datos personales: no pide nombre ni correo.
 
 ## Cómo se usa
 
 1. La persona abre el enlace.
-2. Lee el encuadre y marca que participa voluntariamente.
-3. Responde los tres cuestionarios. Puede dejar ítems en blanco.
-4. Al final ve sus medias y toca **«Enviar resultados al equipo»**. La página hace un POST a Formspree (formspree.io) que guarda el envío y reenvía el JSON a **archimistagoogo@gmail.com**.
+2. Lee el encuadre, elige uno, dos o los tres cuestionarios y marca que participa voluntariamente. Sin al menos un cuestionario elegido no se puede continuar.
+3. Responde sólo los cuestionarios elegidos, en el orden de la lista. Puede dejar ítems en blanco.
+4. Al final ve únicamente los resultados de los cuestionarios elegidos y toca **«Enviar resultados al equipo»**. La página hace un POST a Formspree (formspree.io) que guarda el envío y reenvía el JSON a **archimistagoogo@gmail.com**.
 5. Si no quiere enviar en ese momento, puede **descargar** `resultados-CODIGO.json`, copiar el resumen o imprimirlo.
 
-El código `B-XXXXXX` y el `localStorage` son de cada navegador. El envío sólo ocurre cuando la persona toca el botón: no se envía nada al terminar automáticamente. Después se muestra «Resultados enviados»; si falla la red, se puede reintentar. El correo que llega al equipo incluye un campo `resultado_json` con exactamente el mismo JSON que el archivo descargable (respuestas crudas, puntajes, faltantes, fechas, código, versión y notas).
+El código `B-XXXXXX` y el `localStorage` son de cada navegador. La selección queda guardada en el estado local; si se empieza de nuevo se vuelve a la selección completa por defecto. El envío sólo ocurre cuando la persona toca el botón: no se envía nada al terminar automáticamente. Después se muestra «Resultados enviados»; si falla la red, se puede reintentar. El correo que llega al equipo incluye un campo `resultado_json` con exactamente el mismo JSON que el archivo descargable (respuestas crudas, puntajes, faltantes, fechas, código, versión, `pruebasSeleccionadas` y notas). Los cuestionarios no elegidos quedan con arreglos `null`, no figuran como faltantes y no se muestran en los resultados.
 
 ## Privacidad
 

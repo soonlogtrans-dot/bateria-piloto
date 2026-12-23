@@ -20,6 +20,7 @@ export function crearCargaFormspree(paquete) {
     respondidas: String(paquete.respondidas),
     total: String(paquete.total),
     faltantes: JSON.stringify(paquete.faltantes ?? []),
+    pruebas_seleccionadas: JSON.stringify(paquete.pruebasSeleccionadas ?? []),
     version_sitio: paquete.versionSitio ?? "",
     resultado_json: JSON.stringify(paquete),
   };

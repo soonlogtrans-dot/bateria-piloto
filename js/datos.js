@@ -1,7 +1,7 @@
 // Archivo generado por tools/generar_datos.py. No editar a mano.
 // Los textos de los ítems provienen del Kit Piloto v0.2 (v0.3 integrada).
 export const DATOS = {
-  "version": "0.5",
+  "version": "0.6",
   "actualizado": "2026-12-23",
   "pruebas": {
     "ipip": {
